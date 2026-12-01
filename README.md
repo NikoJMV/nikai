@@ -1,4 +1,4 @@
-# NIKAI V3 – kostenlose Android-Version
+# NIKAI V4 – kostenlose Android-Version
 
 NIKAI ist als installierbare Progressive Web App umgesetzt. Dadurch fallen weder Play-Store- noch Hostingkosten an, wenn die App lokal oder über einen kostenlosen statischen Webhost genutzt wird.
 
@@ -48,3 +48,11 @@ Der Schlüssel wird im lokalen Browserspeicher des Geräts abgelegt. Für eine p
 - Bei temporärer Überlastung erfolgen automatisch drei Wiederholungsversuche nach ca. 2, 5 und 10 Sekunden.
 - Verständlichere Fehlermeldungen für Überlastung, ungültige Schlüssel und nicht verfügbare Modelle.
 - Service-Worker-Cache auf V3 angehoben, damit aktualisierte Dateien neu geladen werden.
+
+
+## Änderungen in V4
+- Sichtbare Versionsanzeige `V4` neben dem NIKAI-Logo.
+- Sofortige Aktivierung des neuen Service Workers.
+- Alte Caches werden beim Update automatisch gelöscht.
+- HTML wird bevorzugt aus dem Netzwerk geladen.
+- JavaScript und CSS nutzen Versionsparameter, damit Android nicht mehr V2/V3 ausführt.
