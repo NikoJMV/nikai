@@ -56,3 +56,14 @@ Der Schlüssel wird im lokalen Browserspeicher des Geräts abgelegt. Für eine p
 - Alte Caches werden beim Update automatisch gelöscht.
 - HTML wird bevorzugt aus dem Netzwerk geladen.
 - JavaScript und CSS nutzen Versionsparameter, damit Android nicht mehr V2/V3 ausführt.
+
+## NIKAI V5
+- Lokaler Chatverlauf mit bis zu 20 sichtbaren Unterhaltungen
+- Kontext aus den letzten 12 Nachrichten je Chat
+- Persönliches Gedächtnis mit explizitem Speichern und einzelnem Löschen
+- Profile für Beruf, Immobilien und Privat
+- Fünf direkt nutzbare Vorlagen
+- Lokaler JSON-Backup-Export
+- Sichtbare V5-Kennzeichnung und Cache-Migration
+
+Alle Chats und Erinnerungen liegen nur im lokalen Browserspeicher. Browserdaten löschen entfernt diese Angaben. Vor einem Gerätewechsel deshalb das JSON-Backup exportieren. Keine vertraulichen Firmen- oder personenbezogenen Daten eingeben, solange NIKAI direkt die Gemini API nutzt.
