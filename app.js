@@ -1,5 +1,8 @@
 const $=s=>document.querySelector(s),chat=$('#chat'),promptEl=$('#prompt');
-const V='5';let mode=localStorage.getItem('nikai_mode')||'Beruf';
+const V='5.2';
+function updateGreeting(){const h=new Date().getHours();let text;if(h>=5&&h<11)text='Guten Morgen, Nikolaus';else if(h>=11&&h<14)text='Hallo Nikolaus';else if(h>=14&&h<18)text='Guten Nachmittag, Nikolaus';else if(h>=18&&h<23)text='Guten Abend, Nikolaus';else text='Hallo Nikolaus';const el=document.querySelector('#greeting');if(el)el.textContent=text;}
+updateGreeting();setInterval(updateGreeting,60000);
+let mode=localStorage.getItem('nikai_mode')||'Beruf';
 if(!localStorage.getItem('nikai_model')||localStorage.getItem('nikai_model')==='gemini-2.5-flash')localStorage.setItem('nikai_model','gemini-3.8-flash');
 let chats=JSON.parse(localStorage.getItem('nikai_chats')||'[]');let activeId=localStorage.getItem('nikai_active_chat')||'';
 let memories=JSON.parse(localStorage.getItem('nikai_memories')||'[]');

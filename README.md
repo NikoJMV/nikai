@@ -72,3 +72,10 @@ Alle Chats und Erinnerungen liegen nur im lokalen Browserspeicher. Browserdaten 
 ## V5.1 Layout-Fix
 - Gedächtnis-Button auf mobilen Browsern vom Senden-Button weg in den oberen rechten Inhaltsbereich verschoben.
 - Cache-Version aktualisiert.
+
+
+## V5.2
+- Begrüßung wird automatisch anhand der lokalen Uhrzeit des Smartphones angepasst.
+- 05:00–10:59 Guten Morgen; 11:00–13:59 Hallo; 14:00–17:59 Guten Nachmittag; 18:00–22:59 Guten Abend; 23:00–04:59 Hallo.
+- Die Begrüßung wird während einer geöffneten Sitzung jede Minute aktualisiert.
+- Cache-Version auf V5.2 aktualisiert.
