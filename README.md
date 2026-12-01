@@ -88,3 +88,13 @@ Alle Chats und Erinnerungen liegen nur im lokalen Browserspeicher. Browserdaten 
 - Bevorzugte Fallback-Reihenfolge: `gemini-3.8-flash`, `gemini-3.6-flash`, `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`, sofern sie vom Projekt tatsächlich gemeldet werden.
 - 429 (Kontingent/Rate-Limit) wird separat behandelt und löst keinen sinnlosen Kapazitäts-Fallback aus.
 - Cache-Version auf V5.3 aktualisiert.
+
+
+## V5.4 – sparsamer Modell-Fallback
+- Liste verfügbarer Modelle wird 24 Stunden lokal gecacht statt vor jeder Frage neu abgefragt.
+- Normalfall: genau ein `generateContent`-Aufruf.
+- Bei 503: nur ein Wiederholungsversuch nach 2,5 Sekunden.
+- Bleibt 503 bestehen: höchstens ein Aufruf an genau ein alternatives verfügbares Flash-Modell.
+- Bei 429: sofortige lokale 15-Minuten-Sperre; währenddessen werden keine weiteren Gemini-API-Aufrufe gesendet.
+- Fehlermeldung informiert über die verbleibende Sperrzeit.
+- Chat, Gedächtnis, Vorlagen und zeitabhängige Begrüßung bleiben erhalten.
