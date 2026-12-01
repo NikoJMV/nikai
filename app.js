@@ -1,5 +1,5 @@
 const $=s=>document.querySelector(s),chat=$('#chat'),promptEl=$('#prompt');
-const V='5.2';
+const V='5.3';
 function updateGreeting(){const h=new Date().getHours();let text;if(h>=5&&h<11)text='Guten Morgen, Nikolaus';else if(h>=11&&h<14)text='Hallo Nikolaus';else if(h>=14&&h<18)text='Guten Nachmittag, Nikolaus';else if(h>=18&&h<23)text='Guten Abend, Nikolaus';else text='Hallo Nikolaus';const el=document.querySelector('#greeting');if(el)el.textContent=text;}
 updateGreeting();setInterval(updateGreeting,60000);
 let mode=localStorage.getItem('nikai_mode')||'Beruf';
@@ -17,8 +17,48 @@ function escapeHtml(x){return x.replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','
 function syncMode(){document.querySelectorAll('.modes button').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode))}
 document.querySelectorAll('.modes button').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;localStorage.setItem('nikai_mode',mode);const c=current();if(c)c.mode=mode;save();syncMode()});syncMode();
 function systemPrompt(){const mem=memories.length?memories.map(x=>'• '+x).join('\n'):'Keine gespeicherten Angaben.';return `Du bist NIKAI, der persönliche deutschsprachige Assistent von Nikolaus. Aktueller Bereich: ${mode}. ${profiles[mode]} Antworte professionell, freundlich, direkt und strukturiert. Bei kurzen Schreibaufgaben liefere 2 Varianten. Erfinde keine Fakten. Gespeicherte, vom Nutzer freigegebene Erinnerungen:\n${mem}`}
-async function ask(text){addMessage(text,'user');const wait=addMessage('NIKAI denkt …','ai',false);const key=(localStorage.getItem('nikai_key')||'').trim(),model=(localStorage.getItem('nikai_model')||'gemini-3.8-flash').trim();if(!key){wait.textContent='Demo-Modus: Hinterlege unter Einstellungen deinen Gemini API-Key.';return}const c=current(),history=(c?.messages||[]).slice(-12).map(m=>({role:m.kind==='user'?'user':'model',parts:[{text:m.text}]}));const delays=[0,2000,5000,10000];let last='';for(let i=0;i<delays.length;i++){if(delays[i]){wait.textContent=`NIKAI ist ausgelastet. Neuer Versuch ${i} von 3 …`;await new Promise(r=>setTimeout(r,delays[i]))}try{const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({system_instruction:{parts:[{text:systemPrompt()}]},contents:history,generationConfig:{temperature:.4,maxOutputTokens:1400}})});const d=await r.json().catch(()=>({}));if(r.ok){const answer=d?.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('')||'Keine Antwort erhalten.';wait.remove();addMessage(answer,'ai');return}last=d?.error?.message||`HTTP ${r.status}`;if(!(r.status===429||r.status===503||/high demand|overloaded|temporar|unavailable/i.test(last)))break}catch(e){last=e.message}}
-wait.textContent=/high demand|overloaded|temporar|unavailable/i.test(last)?'NIKAI ist bei Google momentan stark ausgelastet. Drei automatische Versuche waren erfolglos. Bitte später erneut versuchen.':'NIKAI konnte die Anfrage nicht abschließen: '+last}
+async function ask(text){
+  addMessage(text,'user');
+  const wait=addMessage('NIKAI denkt …','ai',false);
+  const key=(localStorage.getItem('nikai_key')||'').trim();
+  const preferred=(localStorage.getItem('nikai_model')||'gemini-3.8-flash').trim();
+  if(!key){wait.textContent='Demo-Modus: Hinterlege unter Einstellungen deinen Gemini API-Key.';return}
+  const c=current(),history=(c?.messages||[]).slice(-12).map(m=>({role:m.kind==='user'?'user':'model',parts:[{text:m.text}]}));
+  const fallbackCandidates=['gemini-3.8-flash','gemini-3.6-flash','gemini-3.5-flash-lite','gemini-3.1-flash-lite'];
+  let available=[];
+  try{
+    const lr=await fetch('https://generativelanguage.googleapis.com/v1beta/models',{headers:{'x-goog-api-key':key}});
+    const ld=await lr.json();
+    if(lr.ok) available=(ld.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>(m.name||'').replace(/^models\//,''));
+  }catch(e){}
+  const ordered=[];
+  [preferred,...fallbackCandidates].forEach(m=>{if(!ordered.includes(m)&&(!available.length||available.includes(m)))ordered.push(m)});
+  if(available.length&&!ordered.length){available.filter(m=>/flash/i.test(m)).slice(0,4).forEach(m=>ordered.push(m))}
+  if(!ordered.length)ordered.push(preferred);
+  let last='',lastStatus=0;
+  for(let mi=0;mi<ordered.length;mi++){
+    const model=ordered[mi];
+    const delays=[0,1800,4500];
+    for(let i=0;i<delays.length;i++){
+      if(delays[i]){wait.textContent=`${model} ist ausgelastet. Neuer Versuch ${i} von 2 …`;await new Promise(r=>setTimeout(r,delays[i]))}
+      try{
+        const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({system_instruction:{parts:[{text:systemPrompt()}]},contents:history,generationConfig:{temperature:.4,maxOutputTokens:1400}})});
+        lastStatus=r.status;const d=await r.json().catch(()=>({}));
+        if(r.ok){const answer=d?.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('')||'Keine Antwort erhalten.';wait.remove();addMessage(answer,'ai');if(model!==preferred)localStorage.setItem('nikai_last_fallback',model);return}
+        last=d?.error?.message||`HTTP ${r.status}`;
+        const capacity=r.status===503||/high demand|overloaded|temporar|unavailable/i.test(last);
+        if(!capacity)break;
+      }catch(e){last=e.message||String(e);lastStatus=0}
+    }
+    const capacity=lastStatus===503||/high demand|overloaded|temporar|unavailable/i.test(last);
+    if(capacity&&mi<ordered.length-1){wait.textContent=`Wechsle automatisch von ${model} zu ${ordered[mi+1]} …`;continue}
+    if(!capacity)break;
+  }
+  if(lastStatus===429||/resource exhausted|rate limit|quota/i.test(last))wait.textContent='Das kostenlose Gemini-Kontingent bzw. ein Rate-Limit ist erreicht. Bitte später erneut versuchen.';
+  else if(lastStatus===503||/high demand|overloaded|temporar|unavailable/i.test(last))wait.textContent='Alle für dein Projekt verfügbaren Flash-Modelle sind momentan ausgelastet. NIKAI hat automatisch Alternativen getestet. Bitte später erneut versuchen.';
+  else if(/API key not valid|API_KEY_INVALID/i.test(last))wait.textContent='Der gespeicherte Gemini API-Key wurde von Google abgelehnt. Bitte unter NK → Einstellungen prüfen.';
+  else wait.textContent='NIKAI konnte die Anfrage nicht abschließen: '+last;
+}
 $('#chatForm').onsubmit=e=>{e.preventDefault();const t=promptEl.value.trim();if(t){promptEl.value='';ask(t)}};
 document.querySelectorAll('.quick button').forEach(b=>b.onclick=()=>{promptEl.value=b.dataset.prompt;promptEl.focus()});
 $('#newChat').onclick=()=>{newChat();promptEl.focus()};

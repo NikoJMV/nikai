@@ -79,3 +79,12 @@ Alle Chats und Erinnerungen liegen nur im lokalen Browserspeicher. Browserdaten 
 - 05:00–10:59 Guten Morgen; 11:00–13:59 Hallo; 14:00–17:59 Guten Nachmittag; 18:00–22:59 Guten Abend; 23:00–04:59 Hallo.
 - Die Begrüßung wird während einer geöffneten Sitzung jede Minute aktualisiert.
 - Cache-Version auf V5.2 aktualisiert.
+
+
+## V5.3 – Modell-Fallback
+- Fragt vor einer Anfrage die für den API-Key verfügbaren Gemini-Modelle über `/v1beta/models` ab.
+- Bevorzugt weiterhin das in Einstellungen gewählte Modell.
+- Bei HTTP 503 / hoher Auslastung: zwei kurze Wiederholungen pro Modell, danach automatischer Wechsel auf ein alternatives verfügbares Flash-Modell.
+- Bevorzugte Fallback-Reihenfolge: `gemini-3.8-flash`, `gemini-3.6-flash`, `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`, sofern sie vom Projekt tatsächlich gemeldet werden.
+- 429 (Kontingent/Rate-Limit) wird separat behandelt und löst keinen sinnlosen Kapazitäts-Fallback aus.
+- Cache-Version auf V5.3 aktualisiert.
