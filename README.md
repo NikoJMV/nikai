@@ -67,3 +67,8 @@ Der Schlüssel wird im lokalen Browserspeicher des Geräts abgelegt. Für eine p
 - Sichtbare V5-Kennzeichnung und Cache-Migration
 
 Alle Chats und Erinnerungen liegen nur im lokalen Browserspeicher. Browserdaten löschen entfernt diese Angaben. Vor einem Gerätewechsel deshalb das JSON-Backup exportieren. Keine vertraulichen Firmen- oder personenbezogenen Daten eingeben, solange NIKAI direkt die Gemini API nutzt.
+
+
+## V5.1 Layout-Fix
+- Gedächtnis-Button auf mobilen Browsern vom Senden-Button weg in den oberen rechten Inhaltsbereich verschoben.
+- Cache-Version aktualisiert.
