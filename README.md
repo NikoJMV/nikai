@@ -1,0 +1,42 @@
+# NIKAI – kostenlose Android-Version
+
+NIKAI ist als installierbare Progressive Web App umgesetzt. Dadurch fallen weder Play-Store- noch Hostingkosten an, wenn die App lokal oder über einen kostenlosen statischen Webhost genutzt wird.
+
+## Schnell testen
+Auf einem Computer im Projektordner:
+
+```bash
+python3 -m http.server 8080
+```
+
+Dann im Browser `http://localhost:8080` öffnen.
+
+## Auf Android installieren
+1. Den Ordner auf GitHub Pages, Cloudflare Pages oder Netlify bereitstellen (kostenlose Tarife genügen).
+2. Die HTTPS-Adresse auf dem Android-Handy mit Chrome öffnen.
+3. Chrome-Menü > **App installieren** bzw. **Zum Startbildschirm hinzufügen**.
+4. NIKAI startet danach wie eine normale App im Vollbild.
+
+Hinweis: Ein lokaler Aufruf der Datei `index.html` reicht für Installation und Service Worker nicht aus. Die Seite muss über HTTPS oder localhost bereitgestellt werden.
+
+## Kostenlose KI aktivieren
+1. In Google AI Studio einen Gemini API-Key erstellen.
+2. NIKAI öffnen und oben rechts auf **NK** tippen.
+3. API-Key einfügen und speichern.
+
+Der Schlüssel wird im lokalen Browserspeicher des Geräts abgelegt. Für eine private Testversion ist das praktikabel. Für eine öffentliche oder geschäftliche Nutzung sollte der API-Key niemals im Client liegen, sondern über einen geschützten Server-Proxy verwendet werden.
+
+## Datenschutz
+- Keine Cloud-Datenbank eingebaut.
+- Einstellungen liegen lokal auf dem Gerät.
+- Chattexte werden zur Antwortgenerierung an die konfigurierte Gemini API gesendet.
+- Keine Outlook-, OneDrive- oder Firmenkonto-Anbindung in Version 1.0.
+
+## Enthalten
+- Startseite im vereinbarten NIKAI-Design
+- Bereiche Beruf, Immobilien, Privat
+- Schnellaktionen
+- Chat
+- Spracheingabe, sofern Chrome sie unterstützt
+- Offline-App-Hülle nach dem ersten Laden
+- Demo-Modus ohne API-Key
