@@ -1,4 +1,4 @@
-# NIKAI – kostenlose Android-Version
+# NIKAI V3 – kostenlose Android-Version
 
 NIKAI ist als installierbare Progressive Web App umgesetzt. Dadurch fallen weder Play-Store- noch Hostingkosten an, wenn die App lokal oder über einen kostenlosen statischen Webhost genutzt wird.
 
@@ -40,3 +40,11 @@ Der Schlüssel wird im lokalen Browserspeicher des Geräts abgelegt. Für eine p
 - Spracheingabe, sofern Chrome sie unterstützt
 - Offline-App-Hülle nach dem ersten Laden
 - Demo-Modus ohne API-Key
+
+
+## Änderungen in V3
+- Standardmodell auf `gemini-3.8-flash` aktualisiert.
+- Alte `gemini-2.5-flash`-Einstellung wird automatisch migriert.
+- Bei temporärer Überlastung erfolgen automatisch drei Wiederholungsversuche nach ca. 2, 5 und 10 Sekunden.
+- Verständlichere Fehlermeldungen für Überlastung, ungültige Schlüssel und nicht verfügbare Modelle.
+- Service-Worker-Cache auf V3 angehoben, damit aktualisierte Dateien neu geladen werden.
