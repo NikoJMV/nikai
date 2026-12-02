@@ -34,3 +34,11 @@ Kostenlose installierbare Android-Web-App mit Chat, Sprache, PDF-/Bildanalyse, W
 - Spracheingabe benötigt einen kompatiblen Browser und Mikrofonberechtigung.
 - Die Designs sind funktionale Interpretationen der drei visuellen Entwürfe, keine pixelgenauen Kopien.
 - Neue Funktionen wurden syntaktisch geprüft, aber nicht auf deinem konkreten Android-Gerät getestet.
+
+
+## V6.3: Design B verfeinert
+- Design B mit tieferem Marineblau, violetten Akzenten, Glass-Effekt, stärkeren Kartenkontrasten und neuer Typografie.
+- Dezente Einblendanimationen, Touch-Rückmeldung und sehr langsamer Leuchteffekt der Assistentenkarte.
+- Animationen respektieren die Systemeinstellung „Bewegung reduzieren“ und können zusätzlich in NIKAI deaktiviert werden.
+- Designs A und C bleiben unverändert auswählbar.
+- Bestehende Chats, Erinnerungen, Gemini-Modell, Standort- und Spracheinstellungen bleiben im lokalen Browser gespeichert.
