@@ -120,3 +120,14 @@ Alle Chats und Erinnerungen liegen nur im lokalen Browserspeicher. Browserdaten 
 - DOCX wird in dieser Version nicht unterstützt: bei Bedarf in PDF umwandeln.
 - Bestehende Modell-Fallback- und Sperrlogik bleibt erhalten.
 - Hinweis: Dokumente/Bilder werden zur Analyse an Google übertragen. Keine vertraulichen Firmen- oder Kundendaten hochladen.
+
+
+## V6.0 – Sprachassistent
+- Mikrofon antippen: Spracheingabe startet, erkannter Text wird automatisch an NIKAI gesendet.
+- Mikrofon erneut antippen: laufende Aufnahme stoppen.
+- Unter NK → Einstellungen: „Antworten vorlesen“ einschalten.
+- Die Sprachausgabe verwendet die lokale Browser-Sprachsynthese, keine zusätzliche kostenpflichtige TTS-API.
+- Visueller Status für Zuhören, Erkennung und Vorlesen.
+- Vorlesen ist standardmäßig ausgeschaltet.
+- Sprachfunktionen benötigen Browserunterstützung und ggf. Mikrofonberechtigung; die Web-Spracherkennung kann Browserdienste verwenden.
+- Es ist ein Push-to-talk-Sprachassistent, kein dauerhaft zuhörender Assistent.

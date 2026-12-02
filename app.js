@@ -1,5 +1,5 @@
 const $=s=>document.querySelector(s),chat=$('#chat'),promptEl=$('#prompt');
-const V='5.6';
+const V='6.0';
 function updateGreeting(){const h=new Date().getHours();let text;if(h>=5&&h<11)text='Guten Morgen, Nikolaus';else if(h>=11&&h<14)text='Hallo Nikolaus';else if(h>=14&&h<18)text='Guten Nachmittag, Nikolaus';else if(h>=18&&h<23)text='Guten Abend, Nikolaus';else text='Hallo Nikolaus';const el=document.querySelector('#greeting');if(el)el.textContent=text;}
 updateGreeting();setInterval(updateGreeting,60000);
 let mode=localStorage.getItem('nikai_mode')||'Beruf';
@@ -10,7 +10,7 @@ const profiles={Beruf:'Fokus: professionelle Kommunikation, Führung, Automotive
 function save(){localStorage.setItem('nikai_chats',JSON.stringify(chats));localStorage.setItem('nikai_active_chat',activeId);localStorage.setItem('nikai_memories',JSON.stringify(memories))}
 function current(){return chats.find(c=>c.id===activeId)}
 function newChat(){const c={id:String(Date.now()),title:'Neuer Chat',mode,created:Date.now(),messages:[]};chats.unshift(c);activeId=c.id;save();renderChat();renderHistory();return c}
-function addMessage(text,kind,persist=true){const d=document.createElement('div');d.className='message '+kind;d.textContent=text;chat.appendChild(d);chat.scrollTop=chat.scrollHeight;if(persist){let c=current()||newChat();c.messages.push({text,kind,time:Date.now()});if(kind==='user'&&c.title==='Neuer Chat')c.title=text.slice(0,42);save();renderHistory()}return d}
+function addMessage(text,kind,persist=true){const d=document.createElement('div');d.className='message '+kind;d.textContent=text;chat.appendChild(d);chat.scrollTop=chat.scrollHeight;if(persist){let c=current()||newChat();c.messages.push({text,kind,time:Date.now()});if(kind==='user'&&c.title==='Neuer Chat')c.title=text.slice(0,42);save();renderHistory()}if(kind==='ai'&&persist)speakAnswer(text);return d}
 function renderChat(){chat.innerHTML='';const c=current();if(!c||!c.messages.length)addMessage('Hallo Nikolaus, ich bin NIKAI V5. Wobei kann ich dich unterstützen?','ai',false);else c.messages.forEach(m=>addMessage(m.text,m.kind,false))}
 function renderHistory(){const el=$('#historyList');if(!el)return;el.innerHTML='';chats.slice(0,20).forEach(c=>{const b=document.createElement('button');b.className='historyItem'+(c.id===activeId?' selected':'');b.innerHTML=`<strong>${escapeHtml(c.title)}</strong><small>${c.mode} · ${new Date(c.created).toLocaleDateString('de-DE')}</small>`;b.onclick=()=>{activeId=c.id;mode=c.mode||mode;save();syncMode();renderChat();renderHistory();closePanels()};el.appendChild(b)})}
 function escapeHtml(x){return x.replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
@@ -65,7 +65,7 @@ async function ask(text,file=null){
 $('#chatForm').onsubmit=e=>{e.preventDefault();const t=promptEl.value.trim();const f=attachment;if(t||f){promptEl.value='';clearAttachment();ask(t||(f.type.startsWith('image/')?'Beschreibe und analysiere dieses Bild.':'Fasse dieses Dokument zusammen und nenne die wichtigsten Punkte.'),f)}};
 document.querySelectorAll('.quick button').forEach(b=>b.onclick=()=>{promptEl.value=b.dataset.prompt;promptEl.focus()});
 $('#newChat').onclick=()=>{newChat();promptEl.focus()};
-const settings=$('#settings');function openSettings(){$('#apiKey').value=localStorage.getItem('nikai_key')||'';$('#model').value=localStorage.getItem('nikai_model')||'gemini-3.8-flash';settings.showModal()};$('#settingsBtn').onclick=openSettings;$('#footerSettings').onclick=openSettings;$('#saveSettings').onclick=()=>{localStorage.setItem('nikai_key',$('#apiKey').value.trim());localStorage.setItem('nikai_model',$('#model').value.trim()||'gemini-3.8-flash')};
+const settings=$('#settings');function openSettings(){$('#apiKey').value=localStorage.getItem('nikai_key')||'';$('#model').value=localStorage.getItem('nikai_model')||'gemini-3.8-flash';$('#voiceEnabled').checked=localStorage.getItem('nikai_voice_enabled')==='true';settings.showModal()};$('#settingsBtn').onclick=openSettings;$('#footerSettings').onclick=openSettings;$('#saveSettings').onclick=()=>{localStorage.setItem('nikai_key',$('#apiKey').value.trim());localStorage.setItem('nikai_model',$('#model').value.trim()||'gemini-3.8-flash');localStorage.setItem('nikai_voice_enabled',String($('#voiceEnabled').checked));if(!$('#voiceEnabled').checked)stopSpeech()};
 const templates={mail:'Formuliere eine professionelle E-Mail zu folgendem Thema: ',reminder:'Formuliere eine freundliche, aber verbindliche Erinnerung zu: ',complaint:'Formuliere eine sachliche und bestimmte Beschwerde zu: ',english:'Formuliere folgende Nachricht in natürlichem Business-Englisch: ',offer:'Analysiere dieses Angebot nach Preis, Leistungsumfang, Risiken und offenen Fragen: '};
 $('#templatesBtn').onclick=()=>$('#templatesPanel').classList.add('open');$('#chatTab').onclick=()=>{$('#historyPanel').classList.add('open');renderHistory()};
 document.querySelectorAll('[data-template]').forEach(b=>b.onclick=()=>{promptEl.value=templates[b.dataset.template];closePanels();promptEl.focus()});
@@ -73,5 +73,19 @@ function closePanels(){document.querySelectorAll('.sidePanel').forEach(p=>p.clas
 $('#memoryBtn').onclick=()=>{renderMemories();$('#memoryPanel').classList.add('open')};function renderMemories(){const l=$('#memoryList');l.innerHTML='';memories.forEach((m,i)=>{const d=document.createElement('div');d.className='memoryItem';d.innerHTML=`<span>${escapeHtml(m)}</span><button aria-label="Löschen">×</button>`;d.querySelector('button').onclick=()=>{memories.splice(i,1);save();renderMemories()};l.appendChild(d)})}
 $('#addMemory').onclick=()=>{const v=$('#memoryInput').value.trim();if(v&&!memories.includes(v)){memories.push(v);$('#memoryInput').value='';save();renderMemories()}};
 $('#exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify({version:V,chats,memories,mode},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='NIKAI-Backup.json';a.click();URL.revokeObjectURL(a.href)};
-const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;if(SpeechRecognition){const rec=new SpeechRecognition();rec.lang='de-DE';rec.onresult=e=>{promptEl.value=e.results[0][0].transcript;promptEl.focus()};$('#mic').onclick=()=>rec.start()}else $('#mic').onclick=()=>alert('Spracheingabe wird von diesem Browser nicht unterstützt.');
+const VoiceRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+let recognition=null,listening=false,voiceSession=false;
+const voiceStatus=$('#voiceStatus');
+function voiceMessage(message){voiceStatus.hidden=!message;voiceStatus.textContent=message}
+function stopSpeech(){if('speechSynthesis'in window)window.speechSynthesis.cancel()}
+function speakAnswer(text){if(localStorage.getItem('nikai_voice_enabled')!=='true'||!('speechSynthesis'in window))return;stopSpeech();const utterance=new SpeechSynthesisUtterance(text.replace(/[*#`]/g,''));utterance.lang='de-DE';utterance.rate=1;utterance.onstart=()=>voiceMessage('🔊 NIKAI spricht …');utterance.onend=()=>voiceMessage('');utterance.onerror=()=>voiceMessage('Sprachausgabe konnte nicht gestartet werden.');window.speechSynthesis.speak(utterance)}
+function stopListening(){voiceSession=false;if(recognition&&listening){try{recognition.stop()}catch(e){}}listening=false;$('#mic').classList.remove('recording');voiceMessage('')}
+if(VoiceRecognition){recognition=new VoiceRecognition();recognition.lang='de-DE';recognition.interimResults=false;recognition.continuous=false;
+ recognition.onstart=()=>{listening=true;$('#mic').classList.add('recording');voiceMessage('🎤 Ich höre zu … Tippe erneut zum Stoppen.')};
+ recognition.onresult=e=>{const text=e.results[0][0].transcript.trim();promptEl.value=text;voiceMessage('✅ Erkannt: '+text);if(voiceSession&&text){promptEl.value='';const f=attachment;clearAttachment();ask(text,f)}};
+ recognition.onerror=e=>{voiceMessage('Mikrofonfehler: '+e.error);voiceSession=false};
+ recognition.onend=()=>{listening=false;$('#mic').classList.remove('recording');voiceSession=false};
+ $('#mic').onclick=()=>{if(listening){stopListening();return}stopSpeech();voiceSession=true;try{recognition.start()}catch(e){voiceMessage('Spracherkennung konnte nicht gestartet werden.')}};
+}else{$('#mic').onclick=()=>voiceMessage('Spracherkennung wird von diesem Browser nicht unterstützt. Bitte Chrome auf Android verwenden.')}
+
 if(!activeId||!current())newChat();else{renderChat();renderHistory()}if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js');
