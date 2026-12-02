@@ -109,3 +109,14 @@ Alle Chats und Erinnerungen liegen nur im lokalen Browserspeicher. Browserdaten 
 - Modellliste bleibt 24 Stunden zwischengespeichert.
 - Standardmodell für neue Installationen: Gemini 3.5 Flash Lite (bestehende Auswahl bleibt erhalten).
 - Die Sperre ist eine lokale Schutzpause, kein verlässlicher Indikator für Googles tatsächliches Tageskontingent.
+
+
+## V5.6 – Dokumenten- und Bildanalyse
+- Über 📎 eine Datei an eine Frage anhängen.
+- Unterstützt PDF, JPG, PNG, WebP, TXT und CSV bis 8 MB.
+- PDF und Bilder werden als Base64-Inline-Daten an die Gemini-API gesendet; Textdateien als Text.
+- Dateianhang wird nur für die aktuelle Anfrage im Arbeitsspeicher gehalten, nicht im Chatverlauf oder Backup gespeichert.
+- Die Chatnachricht speichert nur den Dateinamen; spätere Rückfragen haben die Originaldatei nicht mehr als Kontext. Bitte bei Bedarf erneut anhängen.
+- DOCX wird in dieser Version nicht unterstützt: bei Bedarf in PDF umwandeln.
+- Bestehende Modell-Fallback- und Sperrlogik bleibt erhalten.
+- Hinweis: Dokumente/Bilder werden zur Analyse an Google übertragen. Keine vertraulichen Firmen- oder Kundendaten hochladen.

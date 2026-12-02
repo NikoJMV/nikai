@@ -1,5 +1,5 @@
 const $=s=>document.querySelector(s),chat=$('#chat'),promptEl=$('#prompt');
-const V='5.5';
+const V='5.6';
 function updateGreeting(){const h=new Date().getHours();let text;if(h>=5&&h<11)text='Guten Morgen, Nikolaus';else if(h>=11&&h<14)text='Hallo Nikolaus';else if(h>=14&&h<18)text='Guten Nachmittag, Nikolaus';else if(h>=18&&h<23)text='Guten Abend, Nikolaus';else text='Hallo Nikolaus';const el=document.querySelector('#greeting');if(el)el.textContent=text;}
 updateGreeting();setInterval(updateGreeting,60000);
 let mode=localStorage.getItem('nikai_mode')||'Beruf';
@@ -26,7 +26,13 @@ async function getAvailableModels(key){
 function cooldownRemaining(model){return Math.max(0,Number(localStorage.getItem('nikai_429_until_'+model)||0)-Date.now())}
 function setCooldown(model){localStorage.setItem('nikai_429_until_'+model,String(Date.now()+15*60000))}
 function formatWait(ms){return `${Math.max(1,Math.ceil(ms/60000))} Minute(n)`}
-async function ask(text){
+let attachment=null;
+const attachmentInput=$('#attachmentInput'),attachmentPreview=$('#attachmentPreview');
+function clearAttachment(){attachment=null;attachmentInput.value='';attachmentPreview.hidden=true;attachmentPreview.replaceChildren()}
+function showAttachment(){attachmentPreview.replaceChildren();if(!attachment){attachmentPreview.hidden=true;return}attachmentPreview.hidden=false;const name=document.createElement('span');name.textContent='📎 '+attachment.name+' ('+(attachment.size/1024/1024).toFixed(2)+' MB)';const remove=document.createElement('button');remove.type='button';remove.textContent='✕';remove.title='Anhang entfernen';remove.onclick=clearAttachment;attachmentPreview.append(name,remove)}
+attachmentInput.onchange=()=>{const f=attachmentInput.files?.[0];if(!f)return;const allowed=['image/jpeg','image/png','image/webp','application/pdf','text/plain','text/csv'];if(!allowed.includes(f.type)){alert('Bitte PDF, JPG, PNG, WebP, TXT oder CSV auswählen.');clearAttachment();return}if(f.size>8*1024*1024){alert('Datei zu groß. Maximal 8 MB pro Datei.');clearAttachment();return}attachment=f;showAttachment()};
+async function fileParts(file){if(!file)return[];if(file.type==='text/plain'||file.type==='text/csv'){const text=await file.text();return[{text:'Inhalt der Datei '+file.name+':\n'+text.slice(0,50000)}]}const bytes=new Uint8Array(await file.arrayBuffer());let binary='';for(let i=0;i<bytes.length;i+=32768)binary+=String.fromCharCode(...bytes.subarray(i,i+32768));return[{inline_data:{mime_type:file.type,data:btoa(binary)}}]}
+async function ask(text,file=null){
  const key=(localStorage.getItem('nikai_key')||'').trim();
  const preferred=(localStorage.getItem('nikai_model')||'gemini-3.5-flash-lite').trim();
  const preferredFallbacks=['gemini-3.5-flash-lite','gemini-3.6-flash','gemini-3.8-flash'];
@@ -38,8 +44,9 @@ async function ask(text){
  if(!candidates.length)candidates.push(preferred);
  const usable=candidates.filter(m=>!cooldownRemaining(m));
  if(!usable.length){addMessage('Die konfigurierten Chatmodelle sind momentan gesperrt. Kürzeste verbleibende Pause: '+formatWait(Math.min(...candidates.map(cooldownRemaining)))+'. Es wurde keine Textanfrage gesendet.','ai');return}
- addMessage(text,'user');const wait=addMessage('NIKAI denkt …','ai',false);
+ addMessage(text+(file?'\n📎 '+file.name:''),'user');const wait=addMessage('NIKAI analysiert …','ai',false);
  const c=current(),history=(c?.messages||[]).slice(-12).map(m=>({role:m.kind==='user'?'user':'model',parts:[{text:m.text}]}));
+ if(file){try{const parts=await fileParts(file);history[history.length-1]={role:'user',parts:[{text:text+'\nAnalysiere den beigefügten Inhalt sorgfältig. Nenne Unsicherheiten.'},...parts]}}catch(e){wait.textContent='Datei konnte nicht gelesen werden: '+e.message;return}}
  async function call(model){try{const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({system_instruction:{parts:[{text:systemPrompt()}]},contents:history,generationConfig:{temperature:.4,maxOutputTokens:1400}})});const d=await r.json().catch(()=>({}));return {ok:r.ok,status:r.status,data:d,message:d?.error?.message||`HTTP ${r.status}`,model}}catch(e){return {ok:false,status:0,message:e.message||String(e),model}}}
  function success(r){const answer=r.data?.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('')||'Keine Antwort erhalten.';wait.remove();addMessage(answer,'ai');if(r.model!==preferred)localStorage.setItem('nikai_last_fallback',r.model)}
  // Only one request per model; a 429 locks that model, not all models.
@@ -55,7 +62,7 @@ async function ask(text){
  wait.textContent=`NIKAI konnte momentan keine Antwort erhalten. ${last}. Modellbezogene Sperren verhindern keine Nutzung anderer Modelle. Bitte später erneut versuchen.`;
 }
 
-$('#chatForm').onsubmit=e=>{e.preventDefault();const t=promptEl.value.trim();if(t){promptEl.value='';ask(t)}};
+$('#chatForm').onsubmit=e=>{e.preventDefault();const t=promptEl.value.trim();const f=attachment;if(t||f){promptEl.value='';clearAttachment();ask(t||(f.type.startsWith('image/')?'Beschreibe und analysiere dieses Bild.':'Fasse dieses Dokument zusammen und nenne die wichtigsten Punkte.'),f)}};
 document.querySelectorAll('.quick button').forEach(b=>b.onclick=()=>{promptEl.value=b.dataset.prompt;promptEl.focus()});
 $('#newChat').onclick=()=>{newChat();promptEl.focus()};
 const settings=$('#settings');function openSettings(){$('#apiKey').value=localStorage.getItem('nikai_key')||'';$('#model').value=localStorage.getItem('nikai_model')||'gemini-3.8-flash';settings.showModal()};$('#settingsBtn').onclick=openSettings;$('#footerSettings').onclick=openSettings;$('#saveSettings').onclick=()=>{localStorage.setItem('nikai_key',$('#apiKey').value.trim());localStorage.setItem('nikai_model',$('#model').value.trim()||'gemini-3.8-flash')};
