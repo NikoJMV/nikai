@@ -84,3 +84,15 @@ Kostenlose installierbare Android-Web-App mit Chat, Sprache, PDF-/Bildanalyse, W
 - 404 und 503: maximal ein alternatives Modell; keine unnötigen Wiederholungen.
 - Internetrecherche bleibt standardmäßig aus und gibt bei 400/403 eine spezifische Fehlermeldung.
 - Verbindungstest, Datumskontext, Design B, Eco, Erinnerungen, Dokumente, Sprache und Wetter bleiben erhalten.
+
+
+## V6.6: Unabhängige Recherche
+- 🌐 sucht ohne Gemini-Grounding und ohne zusätzlichen API-Key.
+- Sucht aktuelle Nachrichten über GDELT DOC API (ungefähr letzte drei Monate) und Hintergrundartikel über die deutschsprachige Wikipedia.
+- Zeigt direkte anklickbare Links zu Originalartikeln und, sofern verfügbar, kurze Wikipedia-Auszüge.
+- Zusätzlich Link für eine manuelle breitere Websuche im Browser.
+- Keine Gemini-Anfrage bei aktivierter 🌐-Recherche; daher kein Gemini-429 wegen der Suchfunktion.
+- Wichtige Einschränkung: GDELT und Wikipedia sind KEINE vollständige Websuchmaschine. NIKAI erstellt dabei bewusst keine vermeintlich verifizierte KI-Zusammenfassung.
+- Die Recherche kann aus Browsergründen (CORS), durch Netzstörungen oder Dienstlimits fehlschlagen; dann wird eine klare Meldung angezeigt.
+- Suchbegriffe werden an GDELT/Wikipedia übertragen. Keine vertraulichen Inhalte als Suchanfrage verwenden.
+- Design B, Eco-Modus, Sprachassistent, Erinnerungen, Wetter und PDF/Bildanalyse bleiben erhalten.
