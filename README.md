@@ -96,3 +96,14 @@ Kostenlose installierbare Android-Web-App mit Chat, Sprache, PDF-/Bildanalyse, W
 - Die Recherche kann aus Browsergründen (CORS), durch Netzstörungen oder Dienstlimits fehlschlagen; dann wird eine klare Meldung angezeigt.
 - Suchbegriffe werden an GDELT/Wikipedia übertragen. Keine vertraulichen Inhalte als Suchanfrage verwenden.
 - Design B, Eco-Modus, Sprachassistent, Erinnerungen, Wetter und PDF/Bildanalyse bleiben erhalten.
+
+
+## V6.7: KI-gestützte Quellenrecherche
+- 🌐 recherchiert unabhängig über GDELT und Wikipedia und zeigt Originalquellen.
+- Standardmäßig fasst Gemini die gefundenen Titel, Metadaten und Wikipedia-Suchauszüge mit maximal einer zusätzlichen API-Anfrage zusammen.
+- In NK → Einstellungen → „Recherche mit KI zusammenfassen“ kann die KI-Zusammenfassung deaktiviert werden. Dann bleibt die Recherche vollständig unabhängig von Gemini.
+- Bei HTTP 429 oder anderen Gemini-Fehlern werden trotzdem die gefundenen Quellen angezeigt.
+- Die KI bekommt aktuelle lokale Datumsangaben und Anweisungen gegen erfundene Quellen und Prompt-Injection aus Suchtreffern.
+- Wichtig: Die App lädt KEINE vollständigen Zeitungsartikel. KI-Antworten sind daher vorläufige Einordnungen, keine vollständig verifizierte Webrecherche.
+- Eine KI-Zusammenfassung verbraucht eine Gemini-Anfrage und kann auf das kostenlose Kontingent angerechnet werden.
+- Alle bisherigen Funktionen, Design B und Eco-Modus bleiben erhalten.
