@@ -48,6 +48,40 @@ function setWebNext(on){webNext=on;const b=$('#webToggle');b.setAttribute('aria-
 $('#webToggle').onclick=()=>setWebNext(!webNext);
 function groundedSources(candidate){const chunks=candidate?.groundingMetadata?.groundingChunks||[];return [...new Map(chunks.filter(c=>c.web?.uri).map(c=>[c.web.uri,{title:c.web.title||'Quelle',url:c.web.uri}])).values()].slice(0,8)}
 function showSources(sources){if(!sources.length)return;const box=document.createElement('div');box.className='sourceBox';const title=document.createElement('strong');title.textContent='🌐 Verwendete Quellen';box.append(title);for(const s of sources){try{const url=new URL(s.url);if(!['https:','http:'].includes(url.protocol))continue;const a=document.createElement('a');a.href=url.href;a.target='_blank';a.rel='noopener noreferrer';a.textContent=s.title;box.append(a)}catch(e){}}$('#chat').append(box)}
-async function ask(text,file=null){if(!text&&!file)return;const useWeb=webNext&&!file;setWebNext(false);if(!file&&isWeather(text)){message(text,'user');return weather(text)}const key=localStorage.getItem('nikai_key');if(!key){message('Bitte zuerst unter NK → Einstellungen einen Gemini API-Key hinterlegen.','ai');return}const model=localStorage.getItem('nikai_model')||'gemini-3.5-flash-lite';const list=await availableModels(key);clearExpiredLocks();const pool=[...new Set([model,'gemini-3.5-flash-lite','gemini-3.6-flash','gemini-3.8-flash'])];const candidates=pool.filter(m=>Number(localStorage.getItem('nikai_429_until_'+m)||0)<Date.now()).sort((a,b)=>{const ax=list.length&&!list.includes(a)?1:0,bx=list.length&&!list.includes(b)?1:0;return ax-bx}).slice(0,2);if(!candidates.length){message('Die lokal gespeicherten Modellsperren sind noch aktiv. Unter NK → Einstellungen kannst du die Verbindung zum bevorzugten Modell unabhängig davon testen.','ai');return}message(text+(file?'\n📎 '+file.name:''),'user');const wait=message(useWeb?'🌐 NIKAI recherchiert aktuelle Informationen …':'NIKAI denkt …','ai',false);let parts;try{parts=[{text:text||'Analysiere diese Datei.'},...await fileParts(file)]}catch(e){wait.textContent=e.message;return}const history=(current()?.messages||[]).slice(-12).map(m=>({role:m.kind==='user'?'user':'model',parts:[{text:m.text}]}));history[history.length-1]={role:'user',parts};for(const m of candidates){try{const payload={system_instruction:{parts:[{text:'Du bist NIKAI, der persönliche Assistent von Nikolaus. Bereich: '+mode+'. Antworte auf Deutsch, freundlich und präzise. Erinnerungen: '+memories.join('; ')+'. '+timeContext()+(useWeb?' Nutze aktuelle Suchergebnisse und benenne überprüfbare Quellen. Wenn keine aktuellen Suchergebnisse verfügbar sind, erkläre die Einschränkung.':'')}]},contents:history,generationConfig:{maxOutputTokens:1400}};if(useWeb)payload.tools=[{google_search:{}}];const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(payload)}),d=await r.json();if(r.ok){const candidate=d.candidates?.[0];const sources=useWeb?groundedSources(candidate):[];wait.remove();let answer=candidate?.content?.parts?.map(p=>p.text||'').join('')||'Keine Antwort erhalten.';if(useWeb&&!sources.length)answer+='\n\nHinweis: Für diese Antwort wurden keine überprüfbaren Webquellen zurückgegeben. Bitte aktuelle Angaben selbst prüfen.';message(answer,'ai');if(useWeb)showSources(sources);return}if(r.status===429){localStorage.setItem('nikai_429_until_'+m,String(Date.now()+900000));continue}if(r.status===503||r.status===404)continue;if(useWeb&&r.status===400){wait.textContent='Internetrecherche wird vom gewählten Modell oder Tarif nicht unterstützt. Bitte in den Einstellungen ein kompatibles Modell wählen. Es wurde keine unbelegte Ersatzantwort erzeugt. '+(d.error?.message||'');return}wait.textContent='API-Fehler: '+(d.error?.message||r.status);return}catch(e){wait.textContent='Verbindungsfehler: '+e.message;return}}wait.textContent='Keines der getesteten Modelle hat geantwortet (z. B. Kontingent, Überlastung oder Modell nicht verfügbar). Bitte NK → Einstellungen → Gemini-Verbindung testen öffnen, um den tatsächlichen HTTP-Fehler zu sehen.'}
+// V6.5.2: remove obsolete local blocking keys without touching chats or settings.
+for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k==='nikai_429_until'||k?.startsWith('nikai_429_until_'))localStorage.removeItem(k)}
+async function ask(text,file=null){
+ if(!text&&!file)return;
+ const useWeb=webNext&&!file;setWebNext(false);
+ if(!file&&isWeather(text)){message(text,'user');return weather(text)}
+ const key=localStorage.getItem('nikai_key');
+ if(!key){message('Bitte zuerst unter NK → Einstellungen einen Gemini API-Key hinterlegen.','ai');return}
+ const preferred=localStorage.getItem('nikai_model')||'gemini-3.5-flash-lite';
+ // No local lock or model-list precheck. The actual Gemini API decides availability.
+ const models=[...new Set([preferred,'gemini-3.5-flash-lite','gemini-3.6-flash','gemini-3.8-flash'])].slice(0,2);
+ message(text+(file?'\n📎 '+file.name:''),'user');
+ const wait=message(useWeb?'🌐 NIKAI recherchiert …':'NIKAI denkt …','ai',false);
+ let parts;
+ try{parts=[{text:text||'Analysiere diese Datei.'},...await fileParts(file)]}catch(e){wait.textContent='Dateifehler: '+e.message;return}
+ const history=(current()?.messages||[]).slice(-12).map(m=>({role:m.kind==='user'?'user':'model',parts:[{text:m.text}]}));
+ history[history.length-1]={role:'user',parts};
+ const failures=[];
+ for(const m of models){
+  try{
+   const payload={system_instruction:{parts:[{text:'Du bist NIKAI, der persönliche Assistent von Nikolaus. Bereich: '+mode+'. Antworte auf Deutsch, freundlich und präzise. Erinnerungen: '+memories.join('; ')+'. '+timeContext()+(useWeb?' Nutze aktuelle Suchergebnisse und nenne überprüfbare Quellen.':'')}]},contents:history,generationConfig:{maxOutputTokens:1400}};
+   if(useWeb)payload.tools=[{google_search:{}}];
+   const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(payload)});
+   const d=await r.json().catch(()=>({}));
+   if(r.ok){const candidate=d.candidates?.[0];const sources=useWeb?groundedSources(candidate):[];wait.remove();let answer=candidate?.content?.parts?.map(p=>p.text||'').join('')||'Keine Antwort erhalten.';if(useWeb&&!sources.length)answer+='\n\nHinweis: Keine überprüfbaren Webquellen zurückgegeben.';message(answer,'ai');if(useWeb)showSources(sources);return}
+   const detail=d.error?.message||'Unbekannter Fehler';failures.push(`${m}: HTTP ${r.status} – ${detail}`);
+   if(useWeb&&[400,403].includes(r.status)){wait.textContent='Internetrecherche ist mit diesem Modell oder Zugang nicht verfügbar. '+failures.at(-1);return}
+   // 429 may be project-wide. Do not retry blindly; report exact error.
+   if(r.status===429){wait.textContent='Google meldet ein Rate-Limit: '+failures.at(-1)+'\nNIKAI hat keine lokale Sperre gesetzt.';return}
+   if(![404,503].includes(r.status)){wait.textContent='Gemini API-Fehler: '+failures.at(-1);return}
+  }catch(e){wait.textContent='Netzwerkfehler: '+e.message;return}
+ }
+ wait.textContent='Keines der getesteten Modelle konnte antworten. '+failures.join(' | ');
+}
+
 $('#chatForm').onsubmit=e=>{e.preventDefault();const t=$('#prompt').value.trim(),f=attachment;$('#prompt').value='';clearFile();ask(t,f)};
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js');

@@ -74,3 +74,13 @@ Kostenlose installierbare Android-Web-App mit Chat, Sprache, PDF-/Bildanalyse, W
 - Einstellungen → „Gemini-Verbindung testen“ sendet eine minimale echte Anfrage und zeigt HTTP-Code sowie Fehlermeldung an, auch wenn der normale Chat lokal gesperrt ist.
 - Internetrecherche bleibt optional und ist im Normalchat ausgeschaltet.
 - Keine Zusage, dass ein tatsächlich ausgeschöpftes Google-Kontingent dadurch umgangen wird.
+
+
+## V6.5.2: Sperrlogik vereinfacht
+- Entfernt bei erstem Laden ausschließlich alte lokale 429-Sperrschlüssel.
+- Keine lokalen Sperren oder Modelllisten mehr als Vorbedingung für Chat-Anfragen.
+- Versucht zuerst das konfigurierte Modell direkt bei Gemini.
+- 429 zeigt den tatsächlichen HTTP-Fehler und erzeugt keine neue lokale Sperre.
+- 404 und 503: maximal ein alternatives Modell; keine unnötigen Wiederholungen.
+- Internetrecherche bleibt standardmäßig aus und gibt bei 400/403 eine spezifische Fehlermeldung.
+- Verbindungstest, Datumskontext, Design B, Eco, Erinnerungen, Dokumente, Sprache und Wetter bleiben erhalten.
