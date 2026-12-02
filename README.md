@@ -42,3 +42,14 @@ Kostenlose installierbare Android-Web-App mit Chat, Sprache, PDF-/Bildanalyse, W
 - Animationen respektieren die Systemeinstellung „Bewegung reduzieren“ und können zusätzlich in NIKAI deaktiviert werden.
 - Designs A und C bleiben unverändert auswählbar.
 - Bestehende Chats, Erinnerungen, Gemini-Modell, Standort- und Spracheinstellungen bleiben im lokalen Browser gespeichert.
+
+
+## V6.4: Akkuoptimierung
+- Eco ist Standard bei neuer Installation. Wahl unter NK → Einstellungen → Energiesparmodus.
+- Eco: dauerhafte Animationen und Übergänge deaktiviert; Erinnerungsprüfung alle 60 Sekunden bei sichtbarer App; Wetterdaten 15 Minuten pro Standort in der Sitzung zwischengespeichert.
+- Standard: keine dauerhaft pulsierende Assistentenkarte; Erinnerungsprüfung alle 30 Sekunden; Wettercache 5 Minuten.
+- Premium: vollständige V6.3-Animationen; Erinnerungsprüfung alle 30 Sekunden; Wettercache 2 Minuten.
+- Wenn NIKAI im Hintergrund ist, werden die Timer ausgesetzt und beim Sichtbarwerden wieder gestartet.
+- Mikrofon wird nur nach Tastendruck aktiviert. Keine dauerhafte GPS-Abfrage.
+- Browser können Hintergrundtimer ohnehin drosseln. Erinnerungen sind keine garantierten Android-Systemalarme.
+- Die tatsächliche Akkuersparnis ist geräteabhängig und wurde nicht gemessen.

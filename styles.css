@@ -43,3 +43,10 @@ body[data-theme=modern] dialog[open]{animation:nikaiEnter .22s ease-out both}
 @media(max-width:380px){.cards{gap:6px}.cards button{padding:11px 6px}.modes{gap:5px}.modes button{font-size:12px}body[data-theme=modern] .hero h2{font-size:24px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+
+/* V6.4 power profiles: Eco disables decorative continuous motion. */
+.powerChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.powerChoices button{font-size:13px;padding:11px 4px}.powerChoices button.selected{outline:2px solid var(--accent);outline-offset:1px;background:var(--accent);color:#fff}
+body[data-power=eco] *,body[data-power=eco] *::before,body[data-power=eco] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+body[data-power=standard][data-theme=modern] .hero{animation:nikaiEnter .45s ease-out both!important}
+body[data-power=standard][data-theme=modern] header,body[data-power=standard][data-theme=modern] h1,body[data-power=standard][data-theme=modern] .sub,body[data-power=standard][data-theme=modern] .modes,body[data-power=standard][data-theme=modern] .cards{animation:nikaiEnter .45s ease-out both}
+@media(prefers-reduced-motion:reduce){body[data-power=premium] *,body[data-power=premium] *::before,body[data-power=premium] *::after{animation:none!important;transition:none!important}}
