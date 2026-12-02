@@ -50,3 +50,5 @@ body[data-power=eco] *,body[data-power=eco] *::before,body[data-power=eco] *::af
 body[data-power=standard][data-theme=modern] .hero{animation:nikaiEnter .45s ease-out both!important}
 body[data-power=standard][data-theme=modern] header,body[data-power=standard][data-theme=modern] h1,body[data-power=standard][data-theme=modern] .sub,body[data-power=standard][data-theme=modern] .modes,body[data-power=standard][data-theme=modern] .cards{animation:nikaiEnter .45s ease-out both}
 @media(prefers-reduced-motion:reduce){body[data-power=premium] *,body[data-power=premium] *::before,body[data-power=premium] *::after{animation:none!important;transition:none!important}}
+
+#webToggle{padding:8px;border-radius:12px;border:1px solid var(--soft);background:var(--surface);color:var(--fg)}#webToggle.active{background:var(--accent);color:#fff;border-color:var(--accent)}.sourceBox{display:flex;flex-direction:column;gap:6px;padding:12px;margin:8px 0;background:var(--soft);border-radius:12px;font-size:13px}.sourceBox a{color:var(--accent);overflow-wrap:anywhere}body[data-theme=modern] .sourceBox a{color:#cfb6ff}

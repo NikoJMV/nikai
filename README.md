@@ -53,3 +53,14 @@ Kostenlose installierbare Android-Web-App mit Chat, Sprache, PDF-/Bildanalyse, W
 - Mikrofon wird nur nach Tastendruck aktiviert. Keine dauerhafte GPS-Abfrage.
 - Browser können Hintergrundtimer ohnehin drosseln. Erinnerungen sind keine garantierten Android-Systemalarme.
 - Die tatsächliche Akkuersparnis ist geräteabhängig und wurde nicht gemessen.
+
+
+## V6.5 – Datum und optionale Internetrecherche
+- Aktuelles lokales Datum, Uhrzeit und explizite Jahreszuordnung werden bei jeder Gemini-Anfrage neu übergeben.
+- Beispiel: Bei Datum 02.12.2026 bedeutet „nächstes Jahr“ 2027.
+- 🌐 im Chat aktiviert Google-Search-Grounding für **genau eine** folgende Textfrage. Standardmäßig ausgeschaltet, um Kontingente und mögliche Kosten zu vermeiden.
+- Nach erfolgreicher Recherche werden bis zu acht vom Gemini-Dienst gelieferte Quellenlinks angezeigt.
+- Wenn keine Quellen zurückgegeben werden, erscheint ein deutlicher Warnhinweis.
+- Bei nicht unterstütztem Modell/Tool gibt NIKAI keine ungrounded Ersatzantwort aus.
+- Google Search Grounding ist modell- und tarifabhängig; Preise und Gratis-Kontingente siehe offizielle Google-Dokumentation. Die App kann Gebühren nicht technisch ausschließen.
+- Frühere Antworten werden nicht rückwirkend korrigiert.
