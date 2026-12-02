@@ -64,3 +64,13 @@ Kostenlose installierbare Android-Web-App mit Chat, Sprache, PDF-/Bildanalyse, W
 - Bei nicht unterstütztem Modell/Tool gibt NIKAI keine ungrounded Ersatzantwort aus.
 - Google Search Grounding ist modell- und tarifabhängig; Preise und Gratis-Kontingente siehe offizielle Google-Dokumentation. Die App kann Gebühren nicht technisch ausschließen.
 - Frühere Antworten werden nicht rückwirkend korrigiert.
+
+
+## V6.5.1 Fehlerbehebung
+- Alte Modellliste wird nicht mehr als harte Sperre verwendet; Modellliste wird stündlich aktualisiert.
+- Abgelaufene modellbezogene Sperren werden entfernt.
+- Der eingestellte Modellname wird immer zuerst versucht, sofern keine aktive lokale Sperre besteht.
+- 404-Fehler erlauben Fallback zum nächsten Modell.
+- Einstellungen → „Gemini-Verbindung testen“ sendet eine minimale echte Anfrage und zeigt HTTP-Code sowie Fehlermeldung an, auch wenn der normale Chat lokal gesperrt ist.
+- Internetrecherche bleibt optional und ist im Normalchat ausgeschaltet.
+- Keine Zusage, dass ein tatsächlich ausgeschöpftes Google-Kontingent dadurch umgangen wird.
