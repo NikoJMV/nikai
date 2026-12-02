@@ -98,3 +98,14 @@ Alle Chats und Erinnerungen liegen nur im lokalen Browserspeicher. Browserdaten 
 - Bei 429: sofortige lokale 15-Minuten-Sperre; währenddessen werden keine weiteren Gemini-API-Aufrufe gesendet.
 - Fehlermeldung informiert über die verbleibende Sperrzeit.
 - Chat, Gedächtnis, Vorlagen und zeitabhängige Begrüßung bleiben erhalten.
+
+
+## V5.5 – modellbezogene Sperren
+- Alte globale V5.4-Sperre wird ignoriert.
+- HTTP 429 sperrt nur das betroffene Modell lokal für 15 Minuten.
+- Ein anderes freigegebenes Textmodell bleibt verwendbar.
+- Höchstens zwei Textanfragen je Nutzereingabe (Hauptmodell und ein Fallback).
+- Bei HTTP 503 Wechsel ohne zusätzliche Wiederholungsversuche.
+- Modellliste bleibt 24 Stunden zwischengespeichert.
+- Standardmodell für neue Installationen: Gemini 3.5 Flash Lite (bestehende Auswahl bleibt erhalten).
+- Die Sperre ist eine lokale Schutzpause, kein verlässlicher Indikator für Googles tatsächliches Tageskontingent.

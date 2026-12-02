@@ -1,5 +1,5 @@
 const $=s=>document.querySelector(s),chat=$('#chat'),promptEl=$('#prompt');
-const V='5.4';
+const V='5.5';
 function updateGreeting(){const h=new Date().getHours();let text;if(h>=5&&h<11)text='Guten Morgen, Nikolaus';else if(h>=11&&h<14)text='Hallo Nikolaus';else if(h>=14&&h<18)text='Guten Nachmittag, Nikolaus';else if(h>=18&&h<23)text='Guten Abend, Nikolaus';else text='Hallo Nikolaus';const el=document.querySelector('#greeting');if(el)el.textContent=text;}
 updateGreeting();setInterval(updateGreeting,60000);
 let mode=localStorage.getItem('nikai_mode')||'Beruf';
@@ -23,37 +23,38 @@ async function getAvailableModels(key){
   try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models',{headers:{'x-goog-api-key':key}});const d=await r.json();if(r.ok){const models=(d.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>(m.name||'').replace(/^models\//,''));localStorage.setItem(cacheKey,JSON.stringify({time:Date.now(),models}));return models}}catch(e){}
   return [];
 }
-function cooldownRemaining(){const until=Number(localStorage.getItem('nikai_429_until')||0);return Math.max(0,until-Date.now())}
-function formatWait(ms){const min=Math.max(1,Math.ceil(ms/60000));return min===1?'etwa 1 Minute':`etwa ${min} Minuten`}
+function cooldownRemaining(model){return Math.max(0,Number(localStorage.getItem('nikai_429_until_'+model)||0)-Date.now())}
+function setCooldown(model){localStorage.setItem('nikai_429_until_'+model,String(Date.now()+15*60000))}
+function formatWait(ms){return `${Math.max(1,Math.ceil(ms/60000))} Minute(n)`}
 async function ask(text){
-  const blocked=cooldownRemaining();
-  if(blocked){addMessage(`NIKAI wartet wegen des Gemini-Ratenlimits noch ${formatWait(blocked)}. Deine Anfrage wurde nicht an Google gesendet.`,'ai');return}
-  addMessage(text,'user');
-  const wait=addMessage('NIKAI denkt …','ai',false);
-  const key=(localStorage.getItem('nikai_key')||'').trim(),preferred=(localStorage.getItem('nikai_model')||'gemini-3.8-flash').trim();
-  if(!key){wait.textContent='Demo-Modus: Hinterlege unter Einstellungen deinen Gemini API-Key.';return}
-  const c=current(),history=(c?.messages||[]).slice(-12).map(m=>({role:m.kind==='user'?'user':'model',parts:[{text:m.text}]}));
-  const available=await getAvailableModels(key);
-  const preferredFallbacks=['gemini-3.8-flash','gemini-3.6-flash','gemini-3.5-flash-lite','gemini-3.1-flash-lite'];
-  const candidates=[];[preferred,...preferredFallbacks].forEach(m=>{if(!candidates.includes(m)&&(!available.length||available.includes(m)))candidates.push(m)});
-  if(available.length&&candidates.length<2){const alt=available.find(m=>/flash/i.test(m)&&m!==preferred);if(alt)candidates.push(alt)}
-  if(!candidates.length)candidates.push(preferred);
-  const primary=candidates[0],fallback=candidates[1];
-  async function call(model){
-    try{const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({system_instruction:{parts:[{text:systemPrompt()}]},contents:history,generationConfig:{temperature:.4,maxOutputTokens:1400}})});const d=await r.json().catch(()=>({}));return {ok:r.ok,status:r.status,data:d,message:d?.error?.message||`HTTP ${r.status}`,model}}catch(e){return {ok:false,status:0,message:e.message||String(e),model}}
-  }
-  function success(x){const answer=x.data?.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('')||'Keine Antwort erhalten.';wait.remove();addMessage(answer,'ai');if(x.model!==preferred)localStorage.setItem('nikai_last_fallback',x.model)}
-  let r=await call(primary);if(r.ok){success(r);return}
-  if(r.status===429||/resource exhausted|rate limit|quota/i.test(r.message)){const until=Date.now()+15*60000;localStorage.setItem('nikai_429_until',String(until));wait.textContent='Das kostenlose Gemini-Kontingent bzw. Rate-Limit ist erreicht. NIKAI pausiert API-Anfragen jetzt 15 Minuten, um keine weiteren abgelehnten Aufrufe zu erzeugen.';return}
-  const capacity=r.status===503||/high demand|overloaded|temporar|unavailable/i.test(r.message);
-  if(!capacity){wait.textContent='NIKAI konnte die Anfrage nicht abschließen: '+r.message;return}
-  wait.textContent=`${primary} ist ausgelastet. NIKAI versucht es einmal erneut …`;await new Promise(x=>setTimeout(x,2500));
-  r=await call(primary);if(r.ok){success(r);return}
-  if(r.status===429||/resource exhausted|rate limit|quota/i.test(r.message)){localStorage.setItem('nikai_429_until',String(Date.now()+15*60000));wait.textContent='Das kostenlose Gemini-Kontingent bzw. Rate-Limit ist erreicht. NIKAI pausiert API-Anfragen jetzt 15 Minuten.';return}
-  const stillCapacity=r.status===503||/high demand|overloaded|temporar|unavailable/i.test(r.message);
-  if(stillCapacity&&fallback){wait.textContent=`${primary} bleibt ausgelastet. Einmaliger Wechsel zu ${fallback} …`;r=await call(fallback);if(r.ok){success(r);return};if(r.status===429||/resource exhausted|rate limit|quota/i.test(r.message)){localStorage.setItem('nikai_429_until',String(Date.now()+15*60000));wait.textContent='Beim Ausweichmodell wurde das Gemini-Rate-Limit erreicht. NIKAI pausiert API-Anfragen 15 Minuten.';return}}
-  wait.textContent='NIKAI hat den sparsamen Fallback ausgeschöpft. Bitte versuche es später erneut.';
+ const key=(localStorage.getItem('nikai_key')||'').trim();
+ const preferred=(localStorage.getItem('nikai_model')||'gemini-3.5-flash-lite').trim();
+ const preferredFallbacks=['gemini-3.5-flash-lite','gemini-3.6-flash','gemini-3.8-flash'];
+ if(!key){addMessage('Bitte unter NK → Einstellungen deinen Gemini API-Key eintragen.','ai');return}
+ // A previous global V5.4 lock is intentionally ignored. All new locks are model-specific.
+ const available=await getAvailableModels(key);
+ const candidates=[];
+ [preferred,...preferredFallbacks].forEach(m=>{if(!candidates.includes(m)&&(!available.length||available.includes(m)))candidates.push(m)});
+ if(!candidates.length)candidates.push(preferred);
+ const usable=candidates.filter(m=>!cooldownRemaining(m));
+ if(!usable.length){addMessage('Die konfigurierten Chatmodelle sind momentan gesperrt. Kürzeste verbleibende Pause: '+formatWait(Math.min(...candidates.map(cooldownRemaining)))+'. Es wurde keine Textanfrage gesendet.','ai');return}
+ addMessage(text,'user');const wait=addMessage('NIKAI denkt …','ai',false);
+ const c=current(),history=(c?.messages||[]).slice(-12).map(m=>({role:m.kind==='user'?'user':'model',parts:[{text:m.text}]}));
+ async function call(model){try{const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({system_instruction:{parts:[{text:systemPrompt()}]},contents:history,generationConfig:{temperature:.4,maxOutputTokens:1400}})});const d=await r.json().catch(()=>({}));return {ok:r.ok,status:r.status,data:d,message:d?.error?.message||`HTTP ${r.status}`,model}}catch(e){return {ok:false,status:0,message:e.message||String(e),model}}}
+ function success(r){const answer=r.data?.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('')||'Keine Antwort erhalten.';wait.remove();addMessage(answer,'ai');if(r.model!==preferred)localStorage.setItem('nikai_last_fallback',r.model)}
+ // Only one request per model; a 429 locks that model, not all models.
+ // Other models can still be attempted, but only one fallback is allowed.
+ let attempts=0,last='';
+ for(const model of usable){if(attempts>=2)break;attempts++;wait.textContent=attempts===1?`Frage ${model} …`:`Wechsle zu ${model} …`;
+ const r=await call(model);if(r.ok){success(r);return}
+ last=r.message;
+ if(r.status===429||/resource exhausted|rate limit|quota/i.test(r.message)){setCooldown(model);wait.textContent=`${model} hat ein Rate-Limit erreicht. Nur dieses Modell wird 15 Minuten pausiert.`;continue}
+ if(r.status===503||/high demand|overloaded|temporar|unavailable/i.test(r.message)){wait.textContent=`${model} ist überlastet. Prüfe alternative Modelle …`;continue}
+ wait.textContent=`Fehler bei ${model}: ${r.message}`;return
+ }
+ wait.textContent=`NIKAI konnte momentan keine Antwort erhalten. ${last}. Modellbezogene Sperren verhindern keine Nutzung anderer Modelle. Bitte später erneut versuchen.`;
 }
+
 $('#chatForm').onsubmit=e=>{e.preventDefault();const t=promptEl.value.trim();if(t){promptEl.value='';ask(t)}};
 document.querySelectorAll('.quick button').forEach(b=>b.onclick=()=>{promptEl.value=b.dataset.prompt;promptEl.focus()});
 $('#newChat').onclick=()=>{newChat();promptEl.focus()};
