@@ -126,3 +126,13 @@ Kostenlose installierbare Android-Web-App mit Chat, Sprache, PDF-/Bildanalyse, W
 - Chatverlauf, Erinnerungen, Design B, Eco-Modus, Wetter, Sprache und KI-Recherche bleiben erhalten.
 
 **Wichtige Grenzen:** Der Gemini API-Key bleibt für die bestehende direkte Browser-API-Architektur im lokalen Browser-Speicher und ist dort nicht vor Skripten derselben Herkunft, kompromittierten Geräten oder Browser-Erweiterungen geschützt. Für sichere produktive Nutzung ist ein authentifizierter Backend-Proxy nötig. Das verschlüsselte Backup schützt die exportierte Datei, nicht die laufende lokale App-Datenbank. Bei verlorenem Backup-Passwort kann die Datei nicht entschlüsselt werden.
+
+
+## V6.9 – intelligenteres Gedächtnis
+- Erinnerungen mit Kategorie Beruf, Immobilien, Privat oder Allgemein, bearbeitbar, pausierbar und löschbar.
+- Nur bis zu acht zur aktuellen Frage relevante, ausdrücklich gespeicherte Erinnerungen werden an Gemini übergeben.
+- Optionaler Vorschlagsmodus: Erkennt einige explizite Formulierungen wie „Merke dir …“ oder „Ich bevorzuge …“ und legt sie zur manuellen Bestätigung vor. Keine automatische Übernahme.
+- Alte Gedächtniseinträge werden beim ersten Start in die neue Struktur übernommen.
+- Verschlüsselte Backups enthalten jetzt zusätzlich Kategorien und offene Vorschläge; ältere Backups bleiben importierbar.
+- Alle Einträge bleiben lokal gespeichert. An Gemini werden nur die für eine Anfrage ausgewählten Gedächtnistexte gesendet.
+- Das Gedächtnis ist bewusst regelbasiert, keine semantische Vektordatenbank. Ähnliche Formulierungen ohne gemeinsame Schlüsselwörter können übersehen werden.
