@@ -107,3 +107,11 @@ Kostenlose installierbare Android-Web-App mit Chat, Sprache, PDF-/Bildanalyse, W
 - Wichtig: Die App lädt KEINE vollständigen Zeitungsartikel. KI-Antworten sind daher vorläufige Einordnungen, keine vollständig verifizierte Webrecherche.
 - Eine KI-Zusammenfassung verbraucht eine Gemini-Anfrage und kann auf das kostenlose Kontingent angerechnet werden.
 - Alle bisherigen Funktionen, Design B und Eco-Modus bleiben erhalten.
+
+
+## V6.7.1: Fehlerbehebung der unabhängigen Suche
+- GDELT und Wikipedia werden robust auf JSON geprüft; Textantworten wie „One or more ...“ führen nicht mehr zu einer kryptischen JavaScript-Fehlermeldung.
+- Bei zu spezifischen Suchbegriffen wird einmal eine kürzere Wikipedia-Suche versucht.
+- Wenn ein Dienst fehlschlägt, bleiben Treffer des anderen Dienstes sichtbar.
+- Keine zusätzlichen Gemini-Anfragen, außer der optionalen einen KI-Zusammenfassung bei vorhandenen Quellen.
+- Dies beseitigt nicht mögliche API-Ratenlimits, CORS-Blockaden oder fehlende Suchtreffer.
