@@ -1,5 +1,5 @@
 const $=s=>document.querySelector(s),chat=$('#chat'),promptEl=$('#prompt');
-const V='6.0';
+const V='6.1';
 function updateGreeting(){const h=new Date().getHours();let text;if(h>=5&&h<11)text='Guten Morgen, Nikolaus';else if(h>=11&&h<14)text='Hallo Nikolaus';else if(h>=14&&h<18)text='Guten Nachmittag, Nikolaus';else if(h>=18&&h<23)text='Guten Abend, Nikolaus';else text='Hallo Nikolaus';const el=document.querySelector('#greeting');if(el)el.textContent=text;}
 updateGreeting();setInterval(updateGreeting,60000);
 let mode=localStorage.getItem('nikai_mode')||'Beruf';
@@ -32,7 +32,32 @@ function clearAttachment(){attachment=null;attachmentInput.value='';attachmentPr
 function showAttachment(){attachmentPreview.replaceChildren();if(!attachment){attachmentPreview.hidden=true;return}attachmentPreview.hidden=false;const name=document.createElement('span');name.textContent='📎 '+attachment.name+' ('+(attachment.size/1024/1024).toFixed(2)+' MB)';const remove=document.createElement('button');remove.type='button';remove.textContent='✕';remove.title='Anhang entfernen';remove.onclick=clearAttachment;attachmentPreview.append(name,remove)}
 attachmentInput.onchange=()=>{const f=attachmentInput.files?.[0];if(!f)return;const allowed=['image/jpeg','image/png','image/webp','application/pdf','text/plain','text/csv'];if(!allowed.includes(f.type)){alert('Bitte PDF, JPG, PNG, WebP, TXT oder CSV auswählen.');clearAttachment();return}if(f.size>8*1024*1024){alert('Datei zu groß. Maximal 8 MB pro Datei.');clearAttachment();return}attachment=f;showAttachment()};
 async function fileParts(file){if(!file)return[];if(file.type==='text/plain'||file.type==='text/csv'){const text=await file.text();return[{text:'Inhalt der Datei '+file.name+':\n'+text.slice(0,50000)}]}const bytes=new Uint8Array(await file.arrayBuffer());let binary='';for(let i=0;i<bytes.length;i+=32768)binary+=String.fromCharCode(...bytes.subarray(i,i+32768));return[{inline_data:{mime_type:file.type,data:btoa(binary)}}]}
+function weatherQuestion(text){return /\b(wetter|wettervorhersage|temperatur|regnet|regenwahrscheinlichkeit|sonnig|schneit|schnee morgen)\b/i.test(text)}
+function weatherDescription(code){if(code===0)return 'klar';if([1,2,3].includes(code))return 'leicht bis stark bewölkt';if([45,48].includes(code))return 'neblig';if([51,53,55,56,57].includes(code))return 'Nieselregen';if([61,63,65,66,67,80,81,82].includes(code))return 'Regen oder Schauer';if([71,73,75,77,85,86].includes(code))return 'Schnee';if([95,96,99].includes(code))return 'Gewitter';return 'wechselhaft'}
+function gpsPosition(){return new Promise((resolve,reject)=>{if(!navigator.geolocation){reject(new Error('Standortzugriff wird von diesem Browser nicht unterstützt.'));return}navigator.geolocation.getCurrentPosition(p=>resolve({lat:p.coords.latitude,lon:p.coords.longitude,name:'deinem aktuellen Standort'}),e=>reject(new Error(e.code===1?'Standortzugriff wurde nicht erlaubt. Du kannst stattdessen einen Ort in den Einstellungen eintragen.':'Standort konnte nicht ermittelt werden: '+e.message)),{enableHighAccuracy:false,timeout:12000,maximumAge:300000})})}
+async function weatherLocation(){
+ if(localStorage.getItem('nikai_location_enabled')==='true')return gpsPosition();
+ const city=(localStorage.getItem('nikai_weather_city')||'').trim();
+ if(!city)throw new Error('Standortfreigabe ist AUS. Bitte unter NK → Einstellungen einen Ort eintragen oder Standortfreigabe einschalten.');
+ const u=new URL('https://geocoding-api.open-meteo.com/v1/search');u.searchParams.set('name',city);u.searchParams.set('count','1');u.searchParams.set('language','de');
+ const r=await fetch(u);if(!r.ok)throw new Error('Ortssuche ist momentan nicht erreichbar.');const j=await r.json();const loc=j.results?.[0];if(!loc)throw new Error('Ort nicht gefunden: '+city);return {lat:loc.latitude,lon:loc.longitude,name:loc.name+(loc.country?', '+loc.country:'')};
+}
+async function answerWeather(text){
+ addMessage(text,'user');const wait=addMessage('🌤️ Lade aktuelle Wetterdaten …','ai',false);
+ try{
+ const loc=await weatherLocation();
+ const u=new URL('https://api.open-meteo.com/v1/forecast');u.searchParams.set('latitude',loc.lat);u.searchParams.set('longitude',loc.lon);u.searchParams.set('current','temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m');u.searchParams.set('daily','weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max');u.searchParams.set('timezone','auto');u.searchParams.set('forecast_days','4');
+ const r=await fetch(u);if(!r.ok)throw new Error('Wetterdienst antwortet nicht (HTTP '+r.status+').');const d=await r.json();if(!d.daily?.time?.length)throw new Error('Keine Wetterdaten erhalten.');
+ const tomorrow=/\bmorgen\b/i.test(text),after=/übermorgen/i.test(text),today=/\bheute\b/i.test(text);const indexes=after?[2]:tomorrow?[1]:today?[0]:[0,1,2];
+ const lines=indexes.filter(i=>i<d.daily.time.length).map(i=>{const x=d.daily;return `${new Date(x.time[i]+'T12:00:00').toLocaleDateString('de-DE',{weekday:'long',day:'2-digit',month:'2-digit'})}: ${weatherDescription(x.weather_code[i])}, ${Math.round(x.temperature_2m_min[i])} bis ${Math.round(x.temperature_2m_max[i])} °C, Regenwahrscheinlichkeit bis ${x.precipitation_probability_max[i]??'k. A.'} %.`});
+ let answer=`🌤️ Wetter für ${loc.name}\n${lines.join('\n')}`;
+ if(!tomorrow&&!after&&!today&&d.current)answer+=`\nAktuell: ${Math.round(d.current.temperature_2m)} °C, Wind ${Math.round(d.current.wind_speed_10m)} km/h.`;
+ answer+='\nQuelle: Open-Meteo · Vorhersage, keine Garantie.';
+ wait.remove();addMessage(answer,'ai');
+ }catch(e){wait.textContent='Wetter konnte nicht geladen werden: '+e.message}
+}
 async function ask(text,file=null){
+ if(!file&&weatherQuestion(text)){await answerWeather(text);return}
  const key=(localStorage.getItem('nikai_key')||'').trim();
  const preferred=(localStorage.getItem('nikai_model')||'gemini-3.5-flash-lite').trim();
  const preferredFallbacks=['gemini-3.5-flash-lite','gemini-3.6-flash','gemini-3.8-flash'];
@@ -65,7 +90,7 @@ async function ask(text,file=null){
 $('#chatForm').onsubmit=e=>{e.preventDefault();const t=promptEl.value.trim();const f=attachment;if(t||f){promptEl.value='';clearAttachment();ask(t||(f.type.startsWith('image/')?'Beschreibe und analysiere dieses Bild.':'Fasse dieses Dokument zusammen und nenne die wichtigsten Punkte.'),f)}};
 document.querySelectorAll('.quick button').forEach(b=>b.onclick=()=>{promptEl.value=b.dataset.prompt;promptEl.focus()});
 $('#newChat').onclick=()=>{newChat();promptEl.focus()};
-const settings=$('#settings');function openSettings(){$('#apiKey').value=localStorage.getItem('nikai_key')||'';$('#model').value=localStorage.getItem('nikai_model')||'gemini-3.8-flash';$('#voiceEnabled').checked=localStorage.getItem('nikai_voice_enabled')==='true';settings.showModal()};$('#settingsBtn').onclick=openSettings;$('#footerSettings').onclick=openSettings;$('#saveSettings').onclick=()=>{localStorage.setItem('nikai_key',$('#apiKey').value.trim());localStorage.setItem('nikai_model',$('#model').value.trim()||'gemini-3.8-flash');localStorage.setItem('nikai_voice_enabled',String($('#voiceEnabled').checked));if(!$('#voiceEnabled').checked)stopSpeech()};
+const settings=$('#settings');function openSettings(){$('#apiKey').value=localStorage.getItem('nikai_key')||'';$('#model').value=localStorage.getItem('nikai_model')||'gemini-3.8-flash';$('#voiceEnabled').checked=localStorage.getItem('nikai_voice_enabled')==='true';$('#locationEnabled').checked=localStorage.getItem('nikai_location_enabled')==='true';$('#weatherCity').value=localStorage.getItem('nikai_weather_city')||'';settings.showModal()};$('#settingsBtn').onclick=openSettings;$('#footerSettings').onclick=openSettings;$('#saveSettings').onclick=()=>{localStorage.setItem('nikai_key',$('#apiKey').value.trim());localStorage.setItem('nikai_model',$('#model').value.trim()||'gemini-3.8-flash');localStorage.setItem('nikai_voice_enabled',String($('#voiceEnabled').checked));localStorage.setItem('nikai_location_enabled',String($('#locationEnabled').checked));localStorage.setItem('nikai_weather_city',$('#weatherCity').value.trim());if(!$('#voiceEnabled').checked)stopSpeech()};
 const templates={mail:'Formuliere eine professionelle E-Mail zu folgendem Thema: ',reminder:'Formuliere eine freundliche, aber verbindliche Erinnerung zu: ',complaint:'Formuliere eine sachliche und bestimmte Beschwerde zu: ',english:'Formuliere folgende Nachricht in natürlichem Business-Englisch: ',offer:'Analysiere dieses Angebot nach Preis, Leistungsumfang, Risiken und offenen Fragen: '};
 $('#templatesBtn').onclick=()=>$('#templatesPanel').classList.add('open');$('#chatTab').onclick=()=>{$('#historyPanel').classList.add('open');renderHistory()};
 document.querySelectorAll('[data-template]').forEach(b=>b.onclick=()=>{promptEl.value=templates[b.dataset.template];closePanels();promptEl.focus()});

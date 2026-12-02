@@ -131,3 +131,15 @@ Alle Chats und Erinnerungen liegen nur im lokalen Browserspeicher. Browserdaten 
 - Vorlesen ist standardmäßig ausgeschaltet.
 - Sprachfunktionen benötigen Browserunterstützung und ggf. Mikrofonberechtigung; die Web-Spracherkennung kann Browserdienste verwenden.
 - Es ist ein Push-to-talk-Sprachassistent, kein dauerhaft zuhörender Assistent.
+
+
+## V6.1 – optionale Standortfreigabe und Live-Wetter
+- Standortfreigabe unter NK → Einstellungen ein- und ausschalten; Standard AUS.
+- Bei EIN wird der Standort nur bei einer Wetteranfrage per Browserberechtigung ermittelt; keine dauerhafte GPS-Ortung oder Speicherung von Koordinaten.
+- Bei AUS kann ein manueller Ort eingetragen werden, der lokal gespeichert wird.
+- Wetterfragen werden direkt mit Open-Meteo beantwortet, ohne Gemini-Kontingent zu verbrauchen.
+- Wetter für heute, morgen, übermorgen oder eine 3-Tage-Übersicht mit Temperatur, Wetterlage und Regenwahrscheinlichkeit.
+- Wetterantworten können durch die vorhandene Sprachfunktion vorgelesen werden.
+- Die Koordinaten werden bei GPS-Nutzung an Open-Meteo zur Wetterabfrage übertragen.
+- Voraussetzung für Standortzugriff: HTTPS und Browser-/Android-Berechtigung.
+- Keine kommerzielle Nutzung ohne Prüfung der Open-Meteo-Lizenzbedingungen.
