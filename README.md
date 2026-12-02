@@ -115,3 +115,14 @@ Kostenlose installierbare Android-Web-App mit Chat, Sprache, PDF-/Bildanalyse, W
 - Wenn ein Dienst fehlschlägt, bleiben Treffer des anderen Dienstes sichtbar.
 - Keine zusätzlichen Gemini-Anfragen, außer der optionalen einen KI-Zusammenfassung bei vorhandenen Quellen.
 - Dies beseitigt nicht mögliche API-Ratenlimits, CORS-Blockaden oder fehlende Suchtreffer.
+
+
+## V6.8 Sicherheits- und Stabilitätsupdate
+- Passwortgeschütztes Backup mit AES-256-GCM und PBKDF2-SHA256 (250.000 Iterationen, zufälliges Salt und IV).
+- Backup-Wiederherstellung mit Strukturprüfung, Dateigrößenlimit und Bestätigung vor Überschreiben.
+- Der Gemini API-Key wird **nicht** exportiert.
+- Schaltflächen zum Entfernen des API-Keys und zum Löschen aller lokalen NIKAI-Daten.
+- API-Key-Eingabefeld wird beim Schließen der Einstellungen geleert.
+- Chatverlauf, Erinnerungen, Design B, Eco-Modus, Wetter, Sprache und KI-Recherche bleiben erhalten.
+
+**Wichtige Grenzen:** Der Gemini API-Key bleibt für die bestehende direkte Browser-API-Architektur im lokalen Browser-Speicher und ist dort nicht vor Skripten derselben Herkunft, kompromittierten Geräten oder Browser-Erweiterungen geschützt. Für sichere produktive Nutzung ist ein authentifizierter Backend-Proxy nötig. Das verschlüsselte Backup schützt die exportierte Datei, nicht die laufende lokale App-Datenbank. Bei verlorenem Backup-Passwort kann die Datei nicht entschlüsselt werden.
